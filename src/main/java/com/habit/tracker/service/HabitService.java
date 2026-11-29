@@ -2,6 +2,7 @@ package com.habit.tracker.service;
 
 import java.time.LocalDate;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -10,6 +11,7 @@ import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.habit.tracker.dto.HabitResponse;
 import com.habit.tracker.entity.Completion;
 import com.habit.tracker.entity.Frequency;
 import com.habit.tracker.entity.Habit;
@@ -28,10 +30,34 @@ public class HabitService {
 	}
 
 	@Transactional
-	public Habit changeFrequency(Long habitId, Frequency frequency) {
+	public HabitResponse createHabit(String name, String description, Frequency frequency) {
+		Habit habit = new Habit(name, description, frequency == null ? Frequency.DAILY : frequency);
+		return toResponse(habitRepository.save(habit));
+	}
+
+	@Transactional
+	public HabitResponse renameHabit(Long habitId, String name) {
+		Habit habit = requireHabit(habitId);
+		habit.setName(name);
+		return toResponse(habitRepository.save(habit));
+	}
+
+	@Transactional(readOnly = true)
+	public HabitResponse findHabit(Long habitId) {
+		return toResponse(requireHabit(habitId));
+	}
+
+	@Transactional(readOnly = true)
+	public List<HabitResponse> findHabits() {
+		return habitRepository.findByArchivedFalse().stream()
+				.map(HabitService::toResponse)
+				.toList();
+	}
+
+	@Transactional
+	public HabitResponse changeFrequency(Long habitId, Frequency frequency) {
 		Objects.requireNonNull(frequency, "frequency");
-		Habit habit = habitRepository.findById(habitId)
-				.orElseThrow(() -> new EntityNotFoundException("Habit not found: " + habitId));
+		Habit habit = requireHabit(habitId);
 
 		if (frequency == Frequency.WEEKLY && habit.getFrequency() != Frequency.WEEKLY) {
 			Set<LocalDate> completionWeeks = new HashSet<>();
@@ -44,14 +70,28 @@ public class HabitService {
 		}
 
 		habit.setFrequency(frequency);
-		return habitRepository.save(habit);
+		return toResponse(habitRepository.save(habit));
 	}
 
 	@Transactional
-	public Habit archiveHabit(Long habitId) {
-		Habit habit = habitRepository.findById(habitId)
-				.orElseThrow(() -> new EntityNotFoundException("Habit not found: " + habitId));
+	public HabitResponse archiveHabit(Long habitId) {
+		Habit habit = requireHabit(habitId);
 		habit.setArchived(true);
-		return habitRepository.save(habit);
+		return toResponse(habitRepository.save(habit));
+	}
+
+	private Habit requireHabit(Long habitId) {
+		return habitRepository.findById(habitId)
+				.orElseThrow(() -> new EntityNotFoundException("Habit not found: " + habitId));
+	}
+
+	private static HabitResponse toResponse(Habit habit) {
+		return new HabitResponse(
+				habit.getId(),
+				habit.getName(),
+				habit.getDescription(),
+				habit.getFrequency(),
+				habit.getCreatedAt(),
+				habit.isArchived());
 	}
 }
