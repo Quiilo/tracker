@@ -15,6 +15,7 @@ import com.habit.tracker.dto.HabitResponse;
 import com.habit.tracker.entity.Completion;
 import com.habit.tracker.entity.Frequency;
 import com.habit.tracker.entity.Habit;
+import com.habit.tracker.exception.InvalidRequestException;
 import com.habit.tracker.repository.CompletionRepository;
 import com.habit.tracker.repository.HabitRepository;
 
@@ -63,7 +64,7 @@ public class HabitService {
 			Set<LocalDate> completionWeeks = new HashSet<>();
 			for (Completion completion : completionRepository.findByHabit_Id(habitId)) {
 				if (!completionWeeks.add(Habit.weekStart(completion.getCompletedOn()))) {
-					throw new IllegalArgumentException(
+					throw new InvalidRequestException(
 							"A weekly habit cannot have multiple completions in the same week.");
 				}
 			}

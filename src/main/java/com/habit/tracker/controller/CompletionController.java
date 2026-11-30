@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.habit.tracker.dto.CompletionResponse;
 import com.habit.tracker.dto.CreateCompletionRequest;
+import com.habit.tracker.exception.InvalidRequestException;
 import com.habit.tracker.service.CompletionService;
 
 @RestController
@@ -34,7 +35,7 @@ public class CompletionController {
 			@RequestParam(required = false) LocalDate start,
 			@RequestParam(required = false) LocalDate end) {
 		if ((start == null) != (end == null)) {
-			throw new IllegalArgumentException("Both start and end dates must be provided.");
+			throw new InvalidRequestException("Both start and end dates must be provided.");
 		}
 		return start == null
 				? completionService.findCompletions(habitId)
@@ -53,7 +54,7 @@ public class CompletionController {
 
 	@DeleteMapping
 	@ResponseStatus(HttpStatus.NO_CONTENT)
-	public void deleteCompletions(@PathVariable Long habitId) {
-		completionService.deleteCompletions(habitId);
+	public void deleteCompletion(@PathVariable Long habitId, @RequestParam LocalDate date) {
+		completionService.deleteCompletion(habitId, date);
 	}
 }

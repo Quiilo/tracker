@@ -14,7 +14,9 @@ import com.habit.tracker.dto.CompletionResponse;
 import com.habit.tracker.entity.Completion;
 import com.habit.tracker.entity.Frequency;
 import com.habit.tracker.entity.Habit;
+import com.habit.tracker.exception.ArchivedHabitException;
 import com.habit.tracker.exception.DuplicateCompletionException;
+import com.habit.tracker.exception.InvalidRequestException;
 import com.habit.tracker.repository.CompletionRepository;
 import com.habit.tracker.repository.HabitRepository;
 
@@ -44,6 +46,12 @@ public class CompletionService {
 		Objects.requireNonNull(completedOn, "completedOn");
 		Habit habit = habitRepository.findById(habitId)
 				.orElseThrow(() -> new EntityNotFoundException("Habit not found: " + habitId));
+		if (habit.isArchived()) {
+			throw new ArchivedHabitException("Cannot add a completion to an archived habit.");
+		}
+		if (completedOn.isAfter(LocalDate.now(clock))) {
+			throw new InvalidRequestException("Completion date must not be in the future.");
+		}
 
 		LocalDate periodStart = habit.getFrequency() == Frequency.WEEKLY
 				? Habit.weekStart(completedOn)
@@ -66,7 +74,7 @@ public class CompletionService {
 	public List<CompletionResponse> findCompletions(Long habitId, LocalDate start, LocalDate end) {
 		requireHabit(habitId);
 		if (start.isAfter(end)) {
-			throw new IllegalArgumentException("Start date must not be after end date.");
+			throw new InvalidRequestException("Start date must not be after end date.");
 		}
 		return completionRepository.findByHabit_IdAndCompletedOnBetween(habitId, start, end)
 				.stream()
@@ -84,9 +92,12 @@ public class CompletionService {
 	}
 
 	@Transactional
-	public void deleteCompletions(Long habitId) {
+	public void deleteCompletion(Long habitId, LocalDate completedOn) {
 		requireHabit(habitId);
-		completionRepository.deleteByHabit_Id(habitId);
+		if (completionRepository.deleteByHabit_IdAndCompletedOn(habitId, completedOn) == 0) {
+			throw new EntityNotFoundException(
+					"Completion not found for habit " + habitId + " on " + completedOn + ".");
+		}
 	}
 
 	private Habit requireHabit(Long habitId) {
