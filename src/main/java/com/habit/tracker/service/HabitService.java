@@ -1,5 +1,6 @@
 package com.habit.tracker.service;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.habit.tracker.dto.HabitResponse;
+import com.habit.tracker.dto.StreakResponse;
 import com.habit.tracker.entity.Completion;
 import com.habit.tracker.entity.Frequency;
 import com.habit.tracker.entity.Habit;
@@ -24,10 +26,12 @@ public class HabitService {
 
 	private final HabitRepository habitRepository;
 	private final CompletionRepository completionRepository;
+	private final Clock clock;
 
-	public HabitService(HabitRepository habitRepository, CompletionRepository completionRepository) {
+	public HabitService(HabitRepository habitRepository, CompletionRepository completionRepository, Clock clock) {
 		this.habitRepository = habitRepository;
 		this.completionRepository = completionRepository;
+		this.clock = clock;
 	}
 
 	@Transactional
@@ -46,6 +50,15 @@ public class HabitService {
 	@Transactional(readOnly = true)
 	public HabitResponse findHabit(Long habitId) {
 		return toResponse(requireHabit(habitId));
+	}
+
+	@Transactional(readOnly = true)
+	public StreakResponse findStreak(Long habitId) {
+		Habit habit = requireHabit(habitId);
+		List<LocalDate> completionDates = completionRepository.findByHabit_Id(habitId).stream()
+				.map(Completion::getCompletedOn)
+				.toList();
+		return StreakCalculator.calculate(completionDates, habit.getFrequency(), LocalDate.now(clock));
 	}
 
 	@Transactional(readOnly = true)

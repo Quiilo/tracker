@@ -10,6 +10,6 @@ public class ClockConfiguration {
 
 	@Bean
 	Clock clock() {
-		return Clock.systemDefaultZone();
+		return Clock.systemUTC();
 	}
 }

@@ -17,6 +17,7 @@ import com.habit.tracker.dto.ChangeFrequencyRequest;
 import com.habit.tracker.dto.CreateHabitRequest;
 import com.habit.tracker.dto.HabitResponse;
 import com.habit.tracker.dto.RenameHabitRequest;
+import com.habit.tracker.dto.StreakResponse;
 import com.habit.tracker.service.HabitService;
 
 import jakarta.validation.Valid;
@@ -39,6 +40,11 @@ public class HabitController {
 	@GetMapping("/{habitId}")
 	public HabitResponse findHabit(@PathVariable Long habitId) {
 		return habitService.findHabit(habitId);
+	}
+
+	@GetMapping("/{habitId}/streak")
+	public StreakResponse findStreak(@PathVariable Long habitId) {
+		return habitService.findStreak(habitId);
 	}
 
 	@PostMapping
